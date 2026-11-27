@@ -389,9 +389,11 @@ def _parse_wecom_config(raw):
         return None, None, None
     parts = raw.split("#")
     if len(parts) < 3:
+        log("  [企业微信] WECOM_CONFIG 段数不足：按 # 拆分得到 %d 段，应为 3 段" % len(parts))
         return None, None, None
     corpid, corpsecret, agentid = parts[0].strip(), parts[1].strip(), parts[2].strip()
     if not corpid or not corpsecret or not agentid:
+        log("  [企业微信] WECOM_CONFIG 存在空段，corpid/secret/agentid 不能为空")
         return None, None, None
     return corpid, corpsecret, agentid
 
@@ -404,7 +406,15 @@ def push_wecom(title, checkin_line, buddy_line, overall_ok):
       - 企业微信业务拒绝（corpid/secret/agentid 错误、未配置可信 IP 等）
         → 不重试，原因带改法返回，写入结果供 step summary 展示
     """
-    corpid, corpsecret, agentid = (os.environ.get("WECOM_CONFIG")).split("#")
+    raw_cfg = os.environ.get("WECOM_CONFIG")
+    # 诊断：只打印长度与首尾，不泄露完整 secret
+    if raw_cfg:
+        log("  [企业微信] 已读取 WECOM_CONFIG，长度 %d，分段数 %d"
+            % (len(raw_cfg), len(raw_cfg.split("#"))))
+    else:
+        log("  [企业微信] 环境变量 WECOM_CONFIG 读取为空（os.environ 取不到）")
+
+    corpid, corpsecret, agentid = _parse_wecom_config(raw_cfg)
 
     if not corpid or not corpsecret or not agentid:
         return False, "未配置（缺少 WECOM_CONFIG，格式：corpid#corpsecret#agentid，本次不推送）"

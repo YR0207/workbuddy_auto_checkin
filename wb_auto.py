@@ -404,7 +404,7 @@ def push_wecom(title, checkin_line, buddy_line, overall_ok):
       - 企业微信业务拒绝（corpid/secret/agentid 错误、未配置可信 IP 等）
         → 不重试，原因带改法返回，写入结果供 step summary 展示
     """
-    corpid, corpsecret, agentid = _parse_wecom_config(os.environ.get("WECOM_CONFIG"))
+    corpid, corpsecret, agentid = (os.environ.get("WECOM_CONFIG")).split("#")
 
     if not corpid or not corpsecret or not agentid:
         return False, "未配置（缺少 WECOM_CONFIG，格式：corpid#corpsecret#agentid，本次不推送）"

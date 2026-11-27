@@ -379,6 +379,23 @@ def _esc(text):
                 .replace(">", "&gt;"))
 
 
+def _parse_wecom_config(raw):
+    """把单个环境变量 WECOM_CONFIG 按 # 拆成 (corpid, corpsecret, agentid)。
+
+    格式：corpid#corpsecret#agentid
+    三段任一缺失返回 (None, None, None)。
+    """
+    if not raw:
+        return None, None, None
+    parts = raw.split("#")
+    if len(parts) < 3:
+        return None, None, None
+    corpid, corpsecret, agentid = parts[0].strip(), parts[1].strip(), parts[2].strip()
+    if not corpid or not corpsecret or not agentid:
+        return None, None, None
+    return corpid, corpsecret, agentid
+
+
 def push_wecom(title, checkin_line, buddy_line, overall_ok):
     """推送到企业微信 mpnews 图文。返回 (ok, reason)。
 
@@ -387,12 +404,10 @@ def push_wecom(title, checkin_line, buddy_line, overall_ok):
       - 企业微信业务拒绝（corpid/secret/agentid 错误、未配置可信 IP 等）
         → 不重试，原因带改法返回，写入结果供 step summary 展示
     """
-    corpid = os.environ.get("WECOM_CORPID")
-    corpsecret = os.environ.get("WECOM_CORPSECRET")
-    agentid = os.environ.get("WECOM_AGENTID")
+    corpid, corpsecret, agentid = _parse_wecom_config(os.environ.get("WECOM_CONFIG"))
 
     if not corpid or not corpsecret or not agentid:
-        return False, "未配置（缺少 WECOM_CORPID / WECOM_CORPSECRET / WECOM_AGENTID，本次不推送）"
+        return False, "未配置（缺少 WECOM_CONFIG，格式：corpid#corpsecret#agentid，本次不推送）"
 
     status_emoji = "✅" if overall_ok else "❌"
     card_title = "Buddy 加油站 · %s" % ("成功" if overall_ok else "部分失败")
